@@ -4,15 +4,52 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const FOLD=window.FOLDERS||{},slug=document.body.dataset.course;
 let lenis=null;
 
+const CFG=window.PENGATURAN||{},TZ=CFG.zona||"Asia/Makassar",TZL=CFG.zonaLabel||"",KT=window.KONTAK||{};
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
 /* Materi dari folder Google Drive */
 const fid=v=>{if(!v)return"";const m=String(v).match(/folders\/([\w-]+)/)||String(v).match(/[?&]id=([\w-]+)/);return m?m[1]:String(v).trim()};
 $$(".course[data-c]").forEach(a=>{$(".cnt",a).textContent=(fid(FOLD[a.dataset.c])?"Buka halaman":"Belum ada materi")+" \u2192"});
+const fmtT=s=>{try{return new Date(s).toLocaleString("id-ID",{timeZone:TZ,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+(TZL?" "+TZL:"")}catch(e){return""}};
+const fmtS=n=>{n=+n;if(!n)return"";return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"};
+const kind=f=>{if(f.mimeType==="application/vnd.google-apps.folder")return"Folder";const m=f.name.match(/\.([a-z0-9]{2,5})$/i);if(m)return m[1].toUpperCase();const t=f.mimeType;return/video/.test(t)?"Video":/document/.test(t)?"Dokumen":/presentation/.test(t)?"Slide":/spreadsheet/.test(t)?"Sheet":"Berkas"};
 const box=$("#mats");
-if(box){
-  const id=fid(FOLD[slug]);
-  box.innerHTML=id?`<iframe class="drive" title="Daftar materi" loading="lazy" src="https://drive.google.com/embeddedfolderview?id=${id}#list"></iframe><a class="btn open" href="https://drive.google.com/drive/folders/${id}" target="_blank" rel="noopener">Buka di Google Drive</a>`:'<div class="empty"><b>Belum ada materi</b>Dosen belum mengunggah berkas untuk mata kuliah ini. Cek lagi nanti.</div>';
-  const st=$("#st");if(st)st.textContent=id?"Terhubung":"Kosong";
+const emptyBox='<div class="empty"><b>Belum ada materi</b>Dosen belum mengunggah berkas untuk mata kuliah ini. Cek lagi nanti.</div>';
+function embed(id){box.innerHTML=`<iframe class="drive" title="Daftar materi" loading="lazy" src="https://drive.google.com/embeddedfolderview?id=${id}#list"></iframe><a class="btn open" href="https://drive.google.com/drive/folders/${id}" target="_blank" rel="noopener">Buka di Google Drive</a>`}
+async function loadDrive(id,key){
+  box.innerHTML='<div class="load">Memuat materi...</div>';
+  const u="https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:`'${id}' in parents and trashed=false`,fields:"files(id,name,mimeType,modifiedTime,size)",orderBy:"modifiedTime desc",pageSize:"100",key});
+  const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+  const files=(await r.json()).files||[];
+  const st=$("#st");if(st)st.textContent=files.length?files.length+" berkas":"Kosong";
+  if(!files.length){box.innerHTML=emptyBox;return}
+  box.innerHTML='<ul class="flist">'+files.map(f=>{
+    const native=/^application\/vnd\.google-apps\./.test(f.mimeType),view=`https://drive.google.com/${f.mimeType==="application/vnd.google-apps.folder"?"drive/folders/":"file/d/"}${f.id}${native&&f.mimeType!=="application/vnd.google-apps.folder"?"/view":"/view"}`;
+    const dl=native?"":`<a href="https://drive.google.com/uc?export=download&id=${f.id}">Unduh</a>`;
+    const vw=f.mimeType==="application/vnd.google-apps.folder"?`https://drive.google.com/drive/folders/${f.id}`:`https://drive.google.com/file/d/${f.id}/view`;
+    return `<li class="fi"><span class="tp">${esc(kind(f))}</span><div class="tt"><b>${esc(f.name)}</b><small>${[fmtT(f.modifiedTime),fmtS(f.size)].filter(Boolean).join(" | ")}</small></div><div class="ac"><a href="${vw}" target="_blank" rel="noopener">Buka</a>${dl}</div></li>`}).join("")+"</ul>";
+  if(window.Motion&&!R)Motion.animate($$(".fi",box),{opacity:[0,1],y:[10,0]},{duration:.35,delay:Motion.stagger(.04)});
 }
+if(box){
+  const id=fid(FOLD[slug]),st=$("#st");
+  if(!id){box.innerHTML=emptyBox;if(st)st.textContent="Kosong"}
+  else if(CFG.apiKey){if(st)st.textContent="Memuat";loadDrive(id,CFG.apiKey).catch(()=>{embed(id);if(st)st.textContent="Terhubung"})}
+  else{embed(id);if(st)st.textContent="Terhubung"}
+}
+
+/* Kontak */
+const cg=$("#cgrid");
+if(cg){
+  const ic={instagram:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>',
+   tiktok:'<svg viewBox="0 0 24 24"><path d="M14 3v11.2a3.6 3.6 0 1 1-3.6-3.6"/><path d="M14 3c.3 2.4 1.9 4.1 4.5 4.3"/></svg>',
+   email:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>'};
+  const h=v=>String(v).replace(/^@/,"").trim(),C=[];
+  if(KT.instagram)C.push(["instagram","Instagram","@"+h(KT.instagram),"https://instagram.com/"+h(KT.instagram)]);
+  if(KT.tiktok)C.push(["tiktok","TikTok","@"+h(KT.tiktok),"https://www.tiktok.com/@"+h(KT.tiktok)]);
+  if(KT.email)C.push(["email","Email",KT.email,"mailto:"+KT.email]);
+  cg.innerHTML=C.map(c=>`<a class="cc" href="${esc(c[3])}"${c[0]==="email"?"":' target="_blank" rel="noopener"'}><span class="ic">${ic[c[0]]}</span><span class="tx"><small>${c[1]}</small><b>${esc(c[2])}</b></span><span class="go" aria-hidden="true">\u2197</span></a>`).join("");
+}
+
 
 /* Menu HP */
 const mb=$(".menu"),nav=$("#nav");
