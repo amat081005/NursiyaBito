@@ -8,10 +8,10 @@
    Setelah itu, setiap berkas yang dimasukkan ke folder Drive
    otomatis muncul di halaman mata kuliahnya. Folder kosong = "Belum ada materi".
    ============================================================ */
-window.FOLDERS={
- "struktur-aljabar":"https://drive.google.com/drive/folders/1rSXHPHzUD7AbkmKLESyFfXPQiKXsRPij",
- "analisis-real-1":"",
- "analisis-real-2":"",
- "persamaan-diferensial":"",
- "matematika-diskrit":""
+window.FOLDERS = {
+  "struktur-aljabar": "https://drive.google.com/drive/folders/1rSXHPHzUD7AbkmKLESyFfXPQiKXsRPij",
+  "analisis-real-1": "",
+  "analisis-real-2": "",
+  "persamaan-diferensial": "",
+  "matematika-diskrit": ""
 };

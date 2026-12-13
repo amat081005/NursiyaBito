@@ -2,10 +2,10 @@
    PENGATURAN KONTAK DAN WAKTU. Ubah nilai di antara tanda kutip.
    Kosongkan ("") untuk menyembunyikan kartu kontak tertentu.
    ============================================================ */
-window.KONTAK={
-  instagram:"namadosen",          /* tanpa @ */
-  tiktok:"namadosen",             /* tanpa @ */
-  email:"dosen@kampus.ac.id"
+window.KONTAK = {
+  instagram: "nursiya.bito",  /* tanpa @ */
+  tiktok: "nursiya.bito",        /* tanpa @ */
+  email: "nursiyabito@ung.ac.id"
 };
 
 /* ============================================================
@@ -20,4 +20,8 @@ window.KONTAK={
    Tanpa apiKey, website memakai tampilan bawaan Google Drive
    (jamnya mengikuti Google dan tidak bisa diatur).
    ============================================================ */
-window.PENGATURAN={apiKey:"",zona:"Asia/Makassar",zonaLabel:"WITA"};
+window.PENGATURAN = {
+  apiKey: "",
+  zona: "Asia/Makassar",
+  zonaLabel: "WITA"
+};
